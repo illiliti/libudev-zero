@@ -139,6 +139,7 @@ struct udev *udev_device_get_udev(struct udev_device *udev_device)
 
 struct udev_device *udev_device_get_parent(struct udev_device *udev_device)
 {
+    const char *device_syspath;
     char *pos, *path, *syspath;
 
     if (!udev_device) {
@@ -149,7 +150,13 @@ struct udev_device *udev_device_get_parent(struct udev_device *udev_device)
         return udev_device->parent;
     }
 
-    syspath = strdup(udev_device_get_syspath(udev_device));
+    device_syspath = udev_device_get_syspath(udev_device);
+
+    if (!device_syspath) {
+        return NULL;
+    }
+
+    syspath = strdup(device_syspath);
 
     if (!syspath) {
         return NULL;
