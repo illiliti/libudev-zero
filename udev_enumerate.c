@@ -82,17 +82,15 @@ int udev_enumerate_add_match_sysname(struct udev_enumerate *udev_enumerate, cons
     return 0;
 }
 
-static int filter_subsystem(struct udev_enumerate *udev_enumerate, struct udev_device *udev_device)
+static int match_subsystem(struct udev_enumerate *udev_enumerate, const char *subsystem)
 {
     struct udev_list_entry *list_entry;
-    const char *subsystem;
-
-    subsystem = udev_device_get_subsystem(udev_device);
-    list_entry = udev_list_entry_get_next(&udev_enumerate->subsystem_nomatch);
 
     if (!subsystem) {
         return 0;
     }
+
+    list_entry = udev_list_entry_get_next(&udev_enumerate->subsystem_nomatch);
 
     while (list_entry) {
         if (fnmatch(udev_list_entry_get_name(list_entry), subsystem, 0) == 0) {
@@ -117,6 +115,11 @@ static int filter_subsystem(struct udev_enumerate *udev_enumerate, struct udev_d
     }
 
     return 1;
+}
+
+static int filter_subsystem(struct udev_enumerate *udev_enumerate, struct udev_device *udev_device)
+{
+    return match_subsystem(udev_enumerate, udev_device_get_subsystem(udev_device));
 }
 
 static int filter_sysname(struct udev_enumerate *udev_enumerate, struct udev_device *udev_device)
@@ -241,6 +244,11 @@ static void add_device(struct udev_enumerate *udev_enumerate, const char *path)
         return;
     }
 
+    if (udev_list_entry_get_by_name(&udev_enumerate->devices, udev_device_get_syspath(udev_device))) {
+        udev_device_unref(udev_device);
+        return;
+    }
+
     udev_list_entry_add(&udev_enumerate->devices, udev_device_get_syspath(udev_device), NULL, 0);
 
     udev_device_unref(udev_device);
@@ -276,6 +284,35 @@ static int scan_devices(struct udev_enumerate *udev_enumerate, const char *path)
     return 1;
 }
 
+static int scan_class(struct udev_enumerate *udev_enumerate, const char *path)
+{
+    int i, cnt, ret = 1;
+    struct dirent **de;
+
+    cnt = scandir(path, &de, filter_dot, NULL);
+
+    if (cnt == -1) {
+        return 0;
+    }
+
+    for (i = 0; i < cnt; i++) {
+        char device_path[PATH_MAX];
+
+        if (match_subsystem(udev_enumerate, de[i]->d_name)) {
+            snprintf(device_path, sizeof(device_path), "%s/%s", path, de[i]->d_name);
+
+            if (!scan_devices(udev_enumerate, device_path)) {
+                ret = 0;
+            }
+        }
+
+        free(de[i]);
+    }
+
+    free(de);
+    return ret;
+}
+
 int udev_enumerate_scan_devices(struct udev_enumerate *udev_enumerate)
 {
     const char *path[] = { "/sys/dev/block", "/sys/dev/char", NULL };
@@ -289,6 +326,10 @@ int udev_enumerate_scan_devices(struct udev_enumerate *udev_enumerate)
         if (!scan_devices(udev_enumerate, path[i])) {
             return -1;
         }
+    }
+
+    if (!scan_class(udev_enumerate, "/sys/class")) {
+        return -1;
     }
 
     return 0;
