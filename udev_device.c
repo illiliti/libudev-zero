@@ -482,16 +482,14 @@ static void set_properties_from_evdev(struct udev_device *udev_device)
             else if (test_bit(key_bits, BTN_STYLUS) || test_bit(key_bits, BTN_TOOL_PEN)) {
                 udev_list_entry_add(&udev_device->properties, "ID_INPUT_TABLET", "1", 0);
             }
-            else if (test_bit(key_bits, BTN_TOUCH)) {
-                if (test_bit(key_bits, BTN_TOOL_FINGER)) {
-                    udev_list_entry_add(&udev_device->properties, "ID_INPUT_TOUCHPAD", "1", 0);
-                }
-                else {
-                    udev_list_entry_add(&udev_device->properties, "ID_INPUT_TOUCHSCREEN", "1", 0);
-                }
+            else if (test_bit(key_bits, BTN_TOOL_FINGER)) {
+                udev_list_entry_add(&udev_device->properties, "ID_INPUT_TOUCHPAD", "1", 0);
             }
             else if (test_bit(key_bits, BTN_MOUSE)) {
                 udev_list_entry_add(&udev_device->properties, "ID_INPUT_MOUSE", "1", 0);
+            }
+            else if (test_bit(key_bits, BTN_TOUCH)) {
+                    udev_list_entry_add(&udev_device->properties, "ID_INPUT_TOUCHSCREEN", "1", 0);
             }
         }
     }
