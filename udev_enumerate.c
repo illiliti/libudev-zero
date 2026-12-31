@@ -21,6 +21,7 @@
 #include <string.h>
 #include <limits.h>
 #include <fnmatch.h>
+#include <errno.h>
 
 #include "udev.h"
 #include "udev_list.h"
@@ -259,7 +260,7 @@ static int scan_devices(struct udev_enumerate *udev_enumerate, const char *path)
     cnt = scandir(path, &de, filter_dot, NULL);
 
     if (cnt == -1) {
-        return 0;
+        return errno == ENOENT;
     }
 
     for (i = 0; i < cnt; i++) {
